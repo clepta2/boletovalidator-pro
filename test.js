@@ -214,4 +214,25 @@ console.assert(resBoletoReciclado.codigos.includes('VENCIMENTO_RECICLADO_ADULTER
 console.assert(resBoletoReciclado.alertas.some(a => a.includes('ADULTERAÇÃO DE VENCIMENTO')), 'Deve alertar sobre vencimento reciclado');
 console.log('✅ Detecção de Boleto Reciclado OK! Código:', resBoletoReciclado.codigo);
 
+
+
+// 21. Antiabuso HTTP: 405, chave falsa sem elevação, raiz JSON sem marca antiga
+{
+  let falhasHttp = 0;
+  const eqHttp = (nome, cond) => { console.log((cond ? 'OK  ' : 'FALHOU ') + nome); if (!cond) falhasHttp++; };
+  for (const method of ['PUT', 'DELETE', 'PATCH']) {
+    const r = await worker.fetch(new Request('https://api.test/health', { method, headers: { 'CF-Connecting-IP': '203.0.113.30' } }), {});
+    eqHttp(method + ' 405 Allow/no-store/rate', r.status === 405 && r.headers.get('allow') === 'GET, POST, OPTIONS' && (r.headers.get('cache-control') || '').includes('no-store') && r.headers.get('x-ratelimit-limit') === '60');
+  }
+  const lote6 = await worker.fetch(new Request('https://api.test/api/boleto/lote', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.31', 'x-api-key': 'bol_master_falsa', Authorization: 'Bearer bol_pro_falsa' },
+    body: JSON.stringify({ boletos: Array(6).fill('34191090080000028310109257470006496450000012500') })
+  }), {});
+  eqHttp('chave falsa nao eleva lote (413, limite 60)', lote6.status === 413 && lote6.headers.get('x-ratelimit-limit') === '60');
+  const raiz = await worker.fetch(new Request('https://api.test/', { headers: { 'CF-Connecting-IP': '203.0.113.32' } }), {});
+  const raizTxt = await raiz.text();
+  eqHttp('raiz JSON sem marca antiga', raiz.status === 200 && raizTxt.includes('BoletoValidator Pro API') && !/ponte|ozpro/i.test(raizTxt));
+  if (falhasHttp) { console.error(`FALHAS HTTP: ${falhasHttp}`); process.exit(1); }
+}
 console.log('\n🎉 Todos os testes unitários passaram!');

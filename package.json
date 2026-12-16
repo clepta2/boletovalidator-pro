@@ -2,7 +2,7 @@
   "name": "boletovalidator-pro",
   "version": "2.5.0",
   "type": "module",
-  "description": "Scanner de Boleto por Câmera Web, Validador FEBRABAN Oficial (Módulo 10/11), Auditoria Forense Antifraude, Triangulação Pix e Proteção Ativa Anti-Prompt Injection na borda Cloudflare Anycast (<5ms) com Zero Dependências.",
+  "description": "Validador FEBRABAN (Módulo 10/11), auditoria cruzada boleto × Pix e barcode SVG, sem dependências, em Cloudflare Workers.",
   "main": "boletovalidator-pro.js",
   "module": "boletovalidator-pro.js",
   "types": "types/index.d.ts",
@@ -36,7 +36,7 @@
     "erp"
   ],
   "author": "clepta2 <clepta2@gmail.com>",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/clepta2/boletovalidator-pro.git"
@@ -44,5 +44,5 @@
   "bugs": {
     "url": "https://github.com/clepta2/boletovalidator-pro/issues"
   },
-  "homepage": "https://clepta2.github.io/boletovalidator-pro/"
+  "homepage": "https://github.com/clepta2/boletovalidator-pro#readme"
 }

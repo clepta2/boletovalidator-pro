@@ -1,10 +1,30 @@
+# Equivalente declarado do Worker vivo maputo3 v10
+# (script boletovalidator-pro-api, versao 734de821-cdab-4f45-9ba9-2318b83b4325,
+# deployment e63f9f76-9d2c-4455-b2c1-afa4d4a6551a a 100%, conferido em
+# 2026-12-15). Ver docs/wrangler-vivo-v10-maputo3.md antes de publicar:
+# Workers Builds nao confirmado, nao publicar do repo sem o checklist.
 name = "boletovalidator-pro-api"
 main = "worker.js"
 compatibility_date = "2026-10-01"
 workers_dev = true
+preview_urls = true
+logpush = false
 
 [observability]
 enabled = true
+head_sampling_rate = 1
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+persist = true
+invocation_logs = true
+
+[observability.traces]
+enabled = false
+head_sampling_rate = 1
+persist = true
 
 [vars]
 SERVICE_NAME = "BoletoValidator Pro API"

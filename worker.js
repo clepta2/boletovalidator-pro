@@ -10,13 +10,12 @@ import BoletoValidatorPro, {
   formatar,
   limpar
 } from './boletovalidator-pro.js';
-import { STYLES_CSS, HTML_INDEX, CLIENT_JS, OZPRO_MARK_SVG } from './site-assets.js';
 
 /**
  * worker.js ? BoletoValidator Pro API na Borda Cloudflare Anycast
  * Arquitetura Modular: Micro-fun??es At?micas (<1ms) + Rota Orquestradora de Auditoria Forense
  * 
- * @license MIT
+ * Licença proprietária — ver LICENSE.
  * @see https://github.com/clepta2/boletovalidator-pro
  */
 
@@ -24,6 +23,7 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-api-key',
+  'Access-Control-Expose-Headers': 'X-RateLimit-Limit, X-RateLimit-Remaining, Retry-After',
   'Access-Control-Max-Age': '86400'
 };
 
@@ -49,6 +49,7 @@ function checkRateLimit(ipOrKey, limit = 60, windowMs = 60000) {
   return { ok: true, remaining: limit - entry.count, resetAt: entry.resetAt };
 }
 
+let RATE_HEADERS = {};
 function jsonResponse(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data, null, 2), {
     status,
@@ -56,6 +57,7 @@ function jsonResponse(data, status = 200, extraHeaders = {}) {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'private, no-store',
       ...CORS_HEADERS,
+      ...RATE_HEADERS,
       ...extraHeaders
     }
   });
@@ -113,11 +115,6 @@ export default {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
 
-    // 2. Blindagem de Métodos HTTP
-    if (request.method !== 'GET' && request.method !== 'POST') {
-      return jsonResponse({ ok: false, error: 'Método não permitido. Utilize GET ou POST.' }, 405);
-    }
-
     if (url.search.length > 4096) {
       return jsonResponse({ ok: false, error: 'Query string muito longa.' }, 414);
     }
@@ -136,9 +133,10 @@ export default {
     const clientIp = request.headers.get('CF-Connecting-IP') || 'unknown';
     const maxReqs = isCommercial ? 300 : 60;
     const rl = checkRateLimit(clientIp, maxReqs, 60000);
-    const isStaticAsset = pathname === '/styles.css' || pathname === '/ponte-suite.css' || pathname === '/brand/ozpro-mark.svg' || pathname === '/boletovalidator-pro.js';
+    const RH = { 'X-RateLimit-Limit': String(maxReqs), 'X-RateLimit-Remaining': String(rl.remaining) };
+    RATE_HEADERS = RH;
 
-    if (!rl.ok && !isStaticAsset) {
+    if (!rl.ok) {
       return jsonResponse({
         ok: false,
         error: 'Limite tempor?rio de requisi??es excedido. Aguarde o per?odo indicado em Retry-After.',
@@ -148,6 +146,12 @@ export default {
         'X-RateLimit-Limit': String(maxReqs),
         'X-RateLimit-Remaining': String(rl.remaining)
       });
+    }
+
+    // Blindagem de métodos: escrita não existe nesta API.
+    if (request.method !== 'GET' && request.method !== 'POST') {
+      return jsonResponse({ ok: false, error: 'Método não permitido. Utilize GET ou POST.' }, 405,
+        { 'Allow': 'GET, POST, OPTIONS', ...RH });
     }
 
     let bodyJson = null;
@@ -183,47 +187,21 @@ export default {
       }
     }
 
-    // ── ROTA: ARQUIVOS ESTÁTICOS DO SITE PRÓPRIO (TEMPLATE PONTE API MARKETPLACE) ──
-    if (pathname === '/styles.css' || pathname === '/ponte-suite.css') {
-      return new Response(STYLES_CSS, {
-        headers: {
-          ...CORS_HEADERS,
-          'Content-Type': 'text/css; charset=utf-8',
-          'Cache-Control': 'public, max-age=60, s-maxage=120'
-        }
-      });
-    }
-
-    if (pathname === '/brand/ozpro-mark.svg') {
-      return new Response(OZPRO_MARK_SVG, {
-        headers: {
-          ...CORS_HEADERS,
-          'Content-Type': 'image/svg+xml; charset=utf-8',
-          'Cache-Control': 'public, max-age=2592000, s-maxage=2592000'
-        }
-      });
-    }
-
-    if (pathname === '/boletovalidator-pro.js') {
-      return new Response(CLIENT_JS, {
-        headers: {
-          ...CORS_HEADERS,
-          'Content-Type': 'application/javascript; charset=utf-8',
-          'Cache-Control': 'no-cache, no-store, must-revalidate'
-        }
-      });
-    }
-
-    // ── ROTA: SITE PRÓPRIO OFICIAL (TEMPLATE SUÍTE PONTE / OZPRO) ──
-    const acceptHeader = request.headers.get('Accept') || '';
-    if ((pathname === '/' || pathname === '/app') && !acceptHeader.includes('application/json')) {
-      return new Response(HTML_INDEX, {
-        headers: {
-          ...CORS_HEADERS,
-          'Content-Type': 'text/html; charset=utf-8',
-          'Cache-Control': 'public, max-age=300, s-maxage=3600'
-        }
-      });
+    // Raiz: catálogo JSON da API (sem página de demonstração embutida).
+    if (pathname === '/' || pathname === '/app') {
+      return jsonResponse({
+        ok: true,
+        service: 'BoletoValidator Pro API',
+        version: '2.5.0',
+        rotas: {
+          health: 'GET /health',
+          validar: 'GET ou POST /api/validar?boleto=...',
+          auditar: 'POST /api/auditar',
+          lote: 'POST /api/boleto/lote (até 5 na cota pública)',
+          barcode: 'GET /api/barcode?boleto=...&format=svg'
+        },
+        github: 'https://github.com/clepta2/boletovalidator-pro'
+      }, 200, RH);
     }
 
     // 4. Healthcheck mínimo (sem catálogo, plano ou oráculo de autenticação)
@@ -233,13 +211,13 @@ export default {
         service: 'BoletoValidator Pro API',
         version: '2.5.0',
         status: 'online'
-      });
+      }, 200, RH);
     }
 
     // ??? ROTA 1: AUDITORIA FORENSE COMPLETA (ORQUESTRADOR) ?????????????????????
     if (pathname === '/api/auditar' || pathname === '/api/boleto/auditar') {
       if (request.method !== 'POST') {
-        return jsonResponse({ ok: false, error: 'Utilize o m?todo POST para a rota de auditoria forense.' }, 405);
+        return jsonResponse({ ok: false, error: 'Utilize o m?todo POST para a rota de auditoria forense.' }, 405, { 'Allow': 'POST, OPTIONS' });
       }
 
       const params = bodyJson || {};
@@ -432,7 +410,7 @@ export default {
     // ??? ROTA 7: VALIDA??O EM LOTE ???????????????????????????????????????????
     if (pathname === '/api/boleto/lote' || pathname === '/api/validar-boleto/lote') {
       if (request.method !== 'POST') {
-        return jsonResponse({ ok: false, error: 'Use POST com um array "boletos".' }, 405);
+        return jsonResponse({ ok: false, error: 'Use POST com um array "boletos".' }, 405, { 'Allow': 'POST, OPTIONS' });
       }
 
       const lista = bodyJson && Array.isArray(bodyJson.boletos) ? bodyJson.boletos : null;

@@ -3,7 +3,7 @@
  * Validação instantânea de Boletos Bancários e Concessionárias (FEBRABAN Módulo 10/11)
  * com extração de Banco, Vencimento, Valor e Código de Barras de 44 dígitos.
  * 
- * @license MIT
+ * Licença proprietária — ver LICENSE.
  * @see https://github.com/clepta2/boletovalidator-pro
  */
 
@@ -62,11 +62,9 @@ export class BoletoValidatorPro {
   /**
    * @param {Object} [options]
    * @param {string} [options.endpoint] - URL base da API Cloudflare Edge
-   * @param {string} [options.apiKey] - Chave da API (se aplicável para cotas comerciais)
    */
   constructor(options = {}) {
     this.endpoint = options.endpoint || 'https://boletovalidator-pro-api.maputo3.workers.dev';
-    this.apiKey = options.apiKey || '';
   }
 
   /**
@@ -760,7 +758,6 @@ export class BoletoValidatorPro {
     const url = `${this.endpoint.replace(/\/$/, '')}/api/validar-boleto?boleto=${encodeURIComponent(limpo)}`;
 
     const headers = { 'Accept': 'application/json' };
-    if (this.apiKey) headers['Authorization'] = `Bearer ${this.apiKey}`;
 
     const res = await fetch(url, { headers });
     return await res.json();

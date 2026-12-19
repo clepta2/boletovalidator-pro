@@ -191,7 +191,4 @@ serviço no ar (ver seção anterior).
 
 ## Licença
 
-Licença proprietária — todos os direitos reservados. Veja `LICENSE`; o
-`package.json` declara `SEE LICENSE IN LICENSE`, seguindo o arquivo
-existente. O acesso público de leitura à API não exige chave (cota
-antiabuso por IP), conforme o próprio `LICENSE`.
+Distribuído sob a licença [MIT](LICENSE).

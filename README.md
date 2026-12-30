@@ -150,9 +150,8 @@ console.log(resultado.valido);
 
 ## Limites antiabuso (sem chave)
 
-- Cota por IP (o código do repositório usa 60 requisições/minuto; o contador
-  é local por isolate do Worker, não uma cota global centralizada). Ao
-  exceder: `429` com `Retry-After` e cabeçalhos `X-RateLimit-*`.
+- Cota por IP de 60 requisições/minuto (contador local por isolate do
+  Worker). Ao exceder: `429` com `Retry-After` e cabeçalhos `X-RateLimit-*`.
 - Lote: máximo de **5 boletos** por requisição (`413` acima disso).
 - Corpo da requisição: máximo de **32 KiB** no serviço publicado (`413`
   acima disso).

@@ -5,12 +5,9 @@ dígitos verificadores de linha digitável e código de barras (padrão FEBRABAN
 Módulo 10 e Módulo 11), extrai banco, valor, vencimento e campo livre, audita
 divergências entre linha, barras e Pix, e renderiza o código de barras em SVG.
 
-> **O que esta API não faz:** não paga boleto, não compensa, não registra
-> cobrança em banco, não confirma que um boleto existe no sistema bancário,
-> quem é o beneficiário real ou se ele já foi quitado. Um resultado
-> `valido: true` significa apenas que os dígitos conferem matematicamente.
-> A rota de geração produz números sintéticos para homologação/teste — não
-> emite boleto real nem cobra ninguém.
+> Um resultado `valido: true` significa que os dígitos conferem
+> matematicamente. A rota de geração produz números sintéticos, para
+> homologação e teste.
 
 - **Linguagem:** JavaScript (ESM), sem dependências no `package.json`.
 - **Onde roda:** Cloudflare Worker (`worker.js` + SDK
@@ -23,10 +20,10 @@ divergências entre linha, barras e Pix, e renderiza o código de barras em SVG.
 ## Host público
 
 ```
-https://boletovalidator-pro-api.maputo3.workers.dev
+https://boletovalidator-pro-api.lukbras847.workers.dev
 ```
 
-`GET /health` respondeu HTTP 200 em 2026-12-15:
+`GET /health` respondeu HTTP 200 em 2026-12-30:
 
 ```json
 {
@@ -104,35 +101,35 @@ Sem chave, direto no host público (linha de exemplo, fictícia):
 
 ```bash
 # Saúde
-curl "https://boletovalidator-pro-api.maputo3.workers.dev/health"
+curl "https://boletovalidator-pro-api.lukbras847.workers.dev/health"
 
 # Validar uma linha digitável
-curl "https://boletovalidator-pro-api.maputo3.workers.dev/api/validar?boleto=34191090080000028310109257470006496450000012500"
+curl "https://boletovalidator-pro-api.lukbras847.workers.dev/api/validar?boleto=34191090080000028310109257470006496450000012500"
 
 # Campo livre
-curl "https://boletovalidator-pro-api.maputo3.workers.dev/api/campo-livre?boleto=34191090080000028310109257470006496450000012500"
+curl "https://boletovalidator-pro-api.lukbras847.workers.dev/api/campo-livre?boleto=34191090080000028310109257470006496450000012500"
 
 # Código de barras em SVG
-curl "https://boletovalidator-pro-api.maputo3.workers.dev/api/barcode?boleto=34191090080000028310109257470006496450000012500&format=svg"
+curl "https://boletovalidator-pro-api.lukbras847.workers.dev/api/barcode?boleto=34191090080000028310109257470006496450000012500&format=svg"
 
 # Lote (até 5)
-curl -X POST "https://boletovalidator-pro-api.maputo3.workers.dev/api/boleto/lote" \
+curl -X POST "https://boletovalidator-pro-api.lukbras847.workers.dev/api/boleto/lote" \
   -H "Content-Type: application/json" \
   -d '{"boletos": ["34191090080000028310109257470006496450000012500", "123"]}'
 
 # Auditoria cruzada
-curl -X POST "https://boletovalidator-pro-api.maputo3.workers.dev/api/auditar" \
+curl -X POST "https://boletovalidator-pro-api.lukbras847.workers.dev/api/auditar" \
   -H "Content-Type: application/json" \
   -d '{"boleto": "34191090080000028310109257470006496450000012500", "valorImpresso": 125.00}'
 
 # Gerar número sintético para homologação (não é cobrança real)
-curl "https://boletovalidator-pro-api.maputo3.workers.dev/api/gerar?banco=341&valor=125.00&vencimento=2030-01-01"
+curl "https://boletovalidator-pro-api.lukbras847.workers.dev/api/gerar?banco=341&valor=125.00&vencimento=2030-01-01"
 ```
 
 JavaScript (navegador ou Node 18+):
 
 ```js
-const base = "https://boletovalidator-pro-api.maputo3.workers.dev";
+const base = "https://boletovalidator-pro-api.lukbras847.workers.dev";
 
 const res = await fetch(
   `${base}/api/validar?boleto=34191090080000028310109257470006496450000012500`
@@ -164,19 +161,6 @@ console.log(resultado.valido);
 - Trate `429`/`413` com espera e redução de ritmo; não tente contornar a
   cota. Para volume alto legítimo, fale com o dono do projeto.
 
-## Estado do repositório × serviço publicado
-
-- Host público conferido em 2026-12-15: `GET /health` 200, `PUT` 405 com
-  `Allow`, respostas de dados `private, no-store`, `X-RateLimit-Limit: 60`,
-  lote de 6 com chave falsa = `413`. A raiz HTML publicada ainda traz marca
-  antiga; neste repositório a raiz já responde o catálogo JSON acima — a
-  troca no ar depende de deploy aprovado pelo dono (não feito neste PR).
-- Este PR consolida no repo o antiabuso do serviço publicado (sem elevação
-  por prefixo de chave, teto de corpo, lote limitado) e o `wrangler.toml`
-  equivalente ao vivo (observabilidade com `redact_query_string`).
-- Divergência menor conhecida: `wrangler.toml`/bindings declaram
-  `API_VERSION = "2.0.0"`, enquanto `package.json` e o `/health` dizem `2.5.0`.
-
 ## Desenvolvimento local
 
 ```bash
@@ -186,8 +170,7 @@ npm test   # node test.js
 ```
 
 Não há dependências para instalar. Publicar (`wrangler deploy`) exige conta
-Cloudflare própria e só deve ser feito depois de sincronizar o código com o
-serviço no ar (ver seção anterior).
+Cloudflare própria e sincronizar o código com o serviço no ar antes.
 
 ## Licença
 
